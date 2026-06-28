@@ -1,0 +1,34 @@
+<?php
+
+namespace plugin\admin\app\middleware;
+
+use Webman\Event\Event;
+use Webman\Http\Request;
+use Webman\Http\Response;
+use Webman\MiddlewareInterface;
+use plugin\admin\exception\ApiException;
+use plugin\admin\app\cache\ReflectionCache;
+
+class SystemLog implements MiddlewareInterface
+{
+    /**
+     * @param Request $request
+     * @param callable $handler
+     * @return Response
+     */
+    public function process(Request $request, callable $handler): Response
+    {
+        // 通过反射获取控制器哪些方法不需要登录
+        $noNeedLogin = ReflectionCache::getNoNeedLogin($request->controller);
+        // 访问的方法需要登录
+        if (!in_array($request->action, $noNeedLogin)) {
+            try {
+                // 记录日志
+                Event::emit('admin.user.operateLog', true);
+            } catch (\Throwable $e) {
+                throw new ApiException('登录凭获取失败，请检查');
+            }
+        }
+        return $handler($request);
+    }
+}

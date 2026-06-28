@@ -1,0 +1,47 @@
+-- 菜单权限种子 SQL 模板（后台管理）
+-- 说明：
+-- 1. 本模板只用于生成 sys_menu 菜单和按钮/API 权限数据，不用于创建业务表。
+-- 2. 业务表结构必须使用 Phinx migration。
+-- 3. 执行前请确认 belong_menu_id 对应的父级菜单存在。
+-- 4. slug 必须和 PHP Controller 中 #[Permission] 的 slug 保持一致。
+
+{% for column in tables %}
+-- 菜单：{{column.menu_name}}
+INSERT INTO `sys_menu` (
+    `parent_id`, `name`, `code`, `slug`, `type`, `path`, `component`, `method`, `icon`, `sort`,
+    `link_url`, `is_iframe`, `is_keep_alive`, `is_hidden`, `is_fixed_tab`, `is_full_page`,
+    `generate_id`, `generate_key`, `status`, `remark`, `created_by`, `updated_by`,
+    `create_time`, `update_time`, `delete_time`
+) VALUES (
+    {{column.belong_menu_id}}, '{{column.menu_name}}', '{{column.class_name}}', NULL, 2,
+    '{{column.package_name}}/{{column.business_name}}',
+    '/plugin/{{column.namespace}}/{{column.package_name}}/{{column.business_name}}/index',
+    NULL, 'ri:home-2-line', 100,
+    NULL, 2, 2, 2, 2, 2,
+    {{column.id | default(0)}}, NULL, 1, NULL, 1, 1,
+    NOW(), NOW(), NULL
+);
+
+SET @menu_id := LAST_INSERT_ID();
+
+INSERT INTO `sys_menu` (
+    `parent_id`, `name`, `code`, `slug`, `type`, `path`, `component`, `method`, `icon`, `sort`,
+    `link_url`, `is_iframe`, `is_keep_alive`, `is_hidden`, `is_fixed_tab`, `is_full_page`,
+    `generate_id`, `generate_key`, `status`, `remark`, `created_by`, `updated_by`,
+    `create_time`, `update_time`, `delete_time`
+) VALUES
+(@menu_id, '列表', NULL, '{{column.namespace}}:{{column.package_name}}:{{column.business_name}}:index', 3, NULL, NULL, 'GET', NULL, 100, NULL, 2, 2, 2, 2, 2, {{column.id | default(0)}}, 'index', 1, NULL, 1, 1, NOW(), NOW(), NULL),
+(@menu_id, '读取', NULL, '{{column.namespace}}:{{column.package_name}}:{{column.business_name}}:read', 3, NULL, NULL, 'GET', NULL, 90, NULL, 2, 2, 2, 2, 2, {{column.id | default(0)}}, 'read', 1, NULL, 1, 1, NOW(), NOW(), NULL),
+(@menu_id, '新增', NULL, '{{column.namespace}}:{{column.package_name}}:{{column.business_name}}:save', 3, NULL, NULL, 'POST', NULL, 80, NULL, 2, 2, 2, 2, 2, {{column.id | default(0)}}, 'save', 1, NULL, 1, 1, NOW(), NOW(), NULL),
+(@menu_id, '修改', NULL, '{{column.namespace}}:{{column.package_name}}:{{column.business_name}}:update', 3, NULL, NULL, 'PUT', NULL, 70, NULL, 2, 2, 2, 2, 2, {{column.id | default(0)}}, 'update', 1, NULL, 1, 1, NOW(), NOW(), NULL),
+(@menu_id, '删除', NULL, '{{column.namespace}}:{{column.package_name}}:{{column.business_name}}:destroy', 3, NULL, NULL, 'DELETE', NULL, 60, NULL, 2, 2, 2, 2, 2, {{column.id | default(0)}}, 'destroy', 1, NULL, 1, 1, NOW(), NOW(), NULL)
+{% if generate_menus | str_contains('import') %}
+,(@menu_id, '导入模板下载', NULL, '{{column.namespace}}:{{column.package_name}}:{{column.business_name}}:downloadTemplate', 3, NULL, NULL, 'GET', NULL, 50, NULL, 2, 2, 2, 2, 2, {{column.id | default(0)}}, 'downloadTemplate', 1, NULL, 1, 1, NOW(), NOW(), NULL),
+(@menu_id, '导入', NULL, '{{column.namespace}}:{{column.package_name}}:{{column.business_name}}:import', 3, NULL, NULL, 'POST', NULL, 40, NULL, 2, 2, 2, 2, 2, {{column.id | default(0)}}, 'import', 1, NULL, 1, 1, NOW(), NOW(), NULL)
+{% endif %}
+{% if generate_menus | str_contains('export') %}
+,(@menu_id, '导出', NULL, '{{column.namespace}}:{{column.package_name}}:{{column.business_name}}:export', 3, NULL, NULL, 'POST', NULL, 30, NULL, 2, 2, 2, 2, 2, {{column.id | default(0)}}, 'export', 1, NULL, 1, 1, NOW(), NOW(), NULL)
+{% endif %}
+;
+
+{% endfor %}
